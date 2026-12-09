@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.devrag.auth.mapper.UserMapper">
+
+    <select id="findByEmail" resultType="com.devrag.auth.model.UserAccount">
+        SELECT id, email, full_name, password_hash, enabled, created_at
+        FROM users
+        WHERE email = #{email}
+    </select>
+
+    <select id="findRolesByUserId" resultType="string">
+        SELECT role_name
+        FROM user_roles
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- useGeneratedKeys=true: MySQL ka auto_increment id seedha user.id mein bhar dega -->
+    <insert id="insertUser" parameterType="com.devrag.auth.model.UserAccount"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (email, full_name, password_hash, enabled)
+        VALUES (#{email}, #{fullName}, #{passwordHash}, #{enabled})
+    </insert>
+
+    <insert id="insertUserRole">
+        INSERT INTO user_roles (user_id, role_name)
+        VALUES (#{userId}, #{roleName})
+    </insert>
+
+</mapper>

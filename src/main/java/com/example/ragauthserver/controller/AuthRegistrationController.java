@@ -2,9 +2,9 @@ package com.example.ragauthserver.controller;
 
 
 
-import com.ragauthserver.auth.dto.RegisterRequest;
-import com.ragauthserver.auth.mapper.UserMapper;
-import com.ragauthserver.auth.model.UserAccount;
+import com.example.ragauthserver.dto.RegisterRequest;
+import com.example.ragauthserver.mapper.UserMapper;
+import com.example.ragauthserver.model.UserAccount;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +28,7 @@ public class AuthRegistrationController {
 
     @PostMapping("/register")
     @Transactional // User insert aur role insert dono saath commit honge ya dono rollback
-    public ResponseEntity> register(@Valid @RequestBody RegisterRequest req) {
+    public ResponseEntity<Map<String, Object>> register(@Valid @RequestBody RegisterRequest req) {
         String normalizedEmail = req.email().trim().toLowerCase();
 
         if (userMapper.findByEmail(normalizedEmail) != null) {

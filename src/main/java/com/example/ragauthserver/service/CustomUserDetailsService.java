@@ -2,9 +2,9 @@ package com.example.ragauthserver.service;
 
 
 
-import com.ragauthserver.auth.mapper.UserMapper;
-import com.ragauthserver.auth.model.AuthUserPrincipal;
-import com.ragauthserver.auth.model.UserAccount;
+import com.example.ragauthserver.mapper.UserMapper;
+import com.example.ragauthserver.model.AuthUserPrincipal;
+import com.example.ragauthserver.model.UserAccount;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

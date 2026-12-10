@@ -2,7 +2,7 @@ package com.example.ragauthserver.mapper;
 
 
 
-import com.ragauthserver.auth.model.UserAccount;
+import com.example.ragauthserver.model.UserAccount;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 

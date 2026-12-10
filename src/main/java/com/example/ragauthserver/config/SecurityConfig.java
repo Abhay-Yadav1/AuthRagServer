@@ -1,6 +1,6 @@
-package com.example.ragauthserver.config;package com.devrag.auth.config;
+package com.example.ragauthserver.config;
 
-import com.devrag.auth.model.AuthUserPrincipal;
+import com.example.ragauthserver.model.AuthUserPrincipal;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;

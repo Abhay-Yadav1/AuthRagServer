@@ -2,9 +2,9 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<mapper namespace="com.devrag.auth.mapper.UserMapper">
+<mapper namespace="com.example.ragauthserver.mapper.UserMapper">
 
-    <select id="findByEmail" resultType="com.devrag.auth.model.UserAccount">
+    <select id="findByEmail" resultType="com.example.ragauthserver.model.UserAccount">
         SELECT id, email, full_name, password_hash, enabled, created_at
         FROM users
         WHERE email = #{email}
@@ -16,8 +16,7 @@
         WHERE user_id = #{userId}
     </select>
 
-    <!-- useGeneratedKeys=true: MySQL ka auto_increment id seedha user.id mein bhar dega -->
-    <insert id="insertUser" parameterType="com.devrag.auth.model.UserAccount"
+    <insert id="insertUser" parameterType="com.example.ragauthserver.model.UserAccount"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO users (email, full_name, password_hash, enabled)
         VALUES (#{email}, #{fullName}, #{passwordHash}, #{enabled})

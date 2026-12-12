@@ -55,10 +55,13 @@ public class SecurityConfig {
     @Value("${auth.frontend-url}")
     private String frontendUrl;
 
+
     /**
      * Chain 1 (@Order 1): Sirf OAuth2 / OIDC protocol endpoints handle karti hai
      * (/oauth2/authorize, /oauth2/token, /oauth2/jwks, /.well-known/openid-configuration).
      */
+
+    
     @Bean
     @Order(1)
     public SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {

@@ -103,9 +103,10 @@ The application listens on port `9000` by default.
 | `AUTH_ISSUER_URI` | `http://localhost:9000` | Public authorization-server issuer URL |
 | `FRONTEND_URL` | `http://localhost:5173` | SPA origin and OAuth redirect base URL |
 
-Set public URLs to the externally reachable host and scheme when deploying behind Docker or a reverse proxy.
+Set public URLss to the externally reachable host and scheme when deploying behind Docker or a reverse proxy.
 
 ## Run Locally
+
 
 Start MySQL on port `3307` and ensure the `auth_db` tables exist, then run:
 

@@ -6,7 +6,7 @@ WORKDIR /workspace
 COPY pom.xml .
 RUN mvn -B dependency:go-offline
 
-# Ab source code copy karke fat JAR banao
+# Ab source code copy karke JAR banao...
 COPY src ./src
 RUN mvn -B clean package -DskipTests
 

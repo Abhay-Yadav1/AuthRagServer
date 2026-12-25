@@ -45,6 +45,12 @@ import java.security.interfaces.RSAPublicKey;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyFactory;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.spec.X509EncodedKeySpec;
+import java.util.Base64;
 
 @Configuration
 public class SecurityConfig {
@@ -55,30 +61,28 @@ public class SecurityConfig {
     @Value("${auth.frontend-url}")
     private String frontendUrl;
 
-
     /**
      * Chain 1 (@Order 1): Sirf OAuth2 / OIDC protocol endpoints handle karti hai
-     * (/oauth2/authorize, /oauth2/token, /oauth2/jwks, /.well-known/openid-configuration).
+     * (/oauth2/authorize, /oauth2/token, /oauth2/jwks,
+     * /.well-known/openid-configuration).
      */
 
-    
     @Bean
     @Order(1)
     public SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
-        OAuth2AuthorizationServerConfigurer authServerConfigurer =
-                OAuth2AuthorizationServerConfigurer.authorizationServer();
+        OAuth2AuthorizationServerConfigurer authServerConfigurer = OAuth2AuthorizationServerConfigurer
+                .authorizationServer();
 
         http
                 .securityMatcher(authServerConfigurer.getEndpointsMatcher())
-                .with(authServerConfigurer, authServer ->
-                        authServer.oidc(Customizer.withDefaults()) // OpenID Connect 1.0 enable
+                .with(authServerConfigurer, authServer -> authServer.oidc(Customizer.withDefaults()) // OpenID Connect
+                                                                                                     // 1.0 enable
                 )
                 .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
                 // Browser user agar logged in nahi hai toh /login par bhejo
                 .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
                         new LoginUrlAuthenticationEntryPoint("/login"),
-                        new MediaTypeRequestMatcher(MediaType.TEXT_HTML)
-                ))
+                        new MediaTypeRequestMatcher(MediaType.TEXT_HTML)))
                 .cors(Customizer.withDefaults());
 
         return http.build();
@@ -93,8 +97,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/register", "/api/auth/health").permitAll()
-                        .anyRequest().authenticated()
-                )
+                        .anyRequest().authenticated())
                 // REST registration endpoint ke liye CSRF off, form login ke liye on rahega
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/auth/**"))
                 .cors(Customizer.withDefaults())
@@ -126,7 +129,7 @@ public class SecurityConfig {
                 .scope("rag.read")
                 .scope("rag.write")
                 .clientSettings(ClientSettings.builder()
-                        .requireProofKey(true)            // PKCE mandatory
+                        .requireProofKey(true) // PKCE mandatory
                         .requireAuthorizationConsent(false) // First-party app hai, consent popup skip
                         .build())
                 .tokenSettings(TokenSettings.builder()
@@ -154,8 +157,10 @@ public class SecurityConfig {
     }
 
     /**
-     * JWT Customizer: Har ACCESS_TOKEN mein `user_id`, `full_name`, aur `roles` embed karta hai.
-     * Core Backend isi se user ownership aur permissions verify karega (zero auth_db calls).
+     * JWT Customizer: Har ACCESS_TOKEN mein `user_id`, `full_name`, aur `roles`
+     * embed karta hai.
+     * Core Backend isi se user ownership aur permissions verify karega (zero
+     * auth_db calls).
      */
     @Bean
     public OAuth2TokenCustomizer<JwtEncodingContext> jwtCustomizer() {
@@ -177,26 +182,57 @@ public class SecurityConfig {
 
     /**
      * RSA 2048-bit KeyPair: Dev mein startup par auto-generate hota hai.
-     * Phase 4 (Kubernetes) mein isko K8s Secret PEM file se load karenge taaki restarts par tokens valid rahein.
+     * Phase 4 (Kubernetes) mein isko K8s Secret PEM file se load karenge taaki
+     * restarts par tokens valid rahein.
      */
     @Bean
-    public JWKSource<SecurityContext> jwkSource() {
-        KeyPair keyPair = generateRsaKey();
-        RSAKey rsaKey = new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
-                .privateKey((RSAPrivateKey) keyPair.getPrivate())
-                .keyID(UUID.randomUUID().toString())
+    public JWKSource<SecurityContext> jwkSource(
+            @Value("${app.jwt.private-key-path:}") String privateKeyPath,
+            @Value("${app.jwt.public-key-path:}") String publicKeyPath,
+            @Value("${app.jwt.key-id:devrag-rsa-key-1}") String keyId) throws Exception {
+
+        RSAPublicKey publicKey;
+        RSAPrivateKey privateKey;
+
+        if (!privateKeyPath.isBlank() && !publicKeyPath.isBlank()
+                && Files.exists(Path.of(privateKeyPath)) && Files.exists(Path.of(publicKeyPath))) {
+            publicKey = loadPublicKey(Path.of(publicKeyPath));
+            privateKey = loadPrivateKey(Path.of(privateKeyPath));
+        } else {
+            // Local dev fallback: zero-config startup
+            KeyPairGenerator gen = KeyPairGenerator.getInstance("RSA");
+            gen.initialize(2048);
+            KeyPair kp = gen.generateKeyPair();
+            publicKey = (RSAPublicKey) kp.getPublic();
+            privateKey = (RSAPrivateKey) kp.getPrivate();
+            keyId = UUID.randomUUID().toString();
+        }
+
+        RSAKey rsaKey = new RSAKey.Builder(publicKey)
+                .privateKey(privateKey)
+                .keyID(keyId)
                 .build();
         return new ImmutableJWKSet<>(new JWKSet(rsaKey));
     }
 
-    private static KeyPair generateRsaKey() {
-        try {
-            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
-            generator.initialize(2048);
-            return generator.generateKeyPair();
-        } catch (Exception ex) {
-            throw new IllegalStateException("Failed to generate RSA keypair", ex);
-        }
+    private static RSAPublicKey loadPublicKey(Path path) throws Exception {
+        String pem = Files.readString(path)
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replaceAll("\\s+", "");
+        byte[] decoded = Base64.getDecoder().decode(pem);
+        return (RSAPublicKey) KeyFactory.getInstance("RSA")
+                .generatePublic(new X509EncodedKeySpec(decoded));
+    }
+
+    private static RSAPrivateKey loadPrivateKey(Path path) throws Exception {
+        String pem = Files.readString(path)
+                .replace("-----BEGIN PRIVATE KEY-----", "")
+                .replace("-----END PRIVATE KEY-----", "")
+                .replaceAll("\\s+", "");
+        byte[] decoded = Base64.getDecoder().decode(pem);
+        return (RSAPrivateKey) KeyFactory.getInstance("RSA")
+                .generatePrivate(new PKCS8EncodedKeySpec(decoded));
     }
 
     @Bean
